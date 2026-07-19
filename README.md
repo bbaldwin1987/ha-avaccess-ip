@@ -128,7 +128,7 @@ data:
   enabled: true
 ```
 
-The service temporarily loads the Samsung Art Mode RS232 commands into the decoder's sinkpower command slots, calls `sinkpower on` or `sinkpower off`, then restores the configured display power RS232 commands.
+The service sends the Samsung Art Mode RS232 command directly through the decoder's documented `soip2` serial sender. It does not change the configured display power commands.
 
 ### Utility Services
 

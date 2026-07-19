@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- Samsung Frame Art Mode now uses the documented direct RS232 sender instead of temporarily replacing decoder display-power commands.
 - Decoder RS232 display-power setup now applies settings to hardware when adding or editing a decoder.
 - RS232 sinkpower mode setup now writes the active `sinkpower_mode` parameter used by tested 4KIP200D firmware.
 

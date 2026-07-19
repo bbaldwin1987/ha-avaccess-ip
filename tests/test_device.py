@@ -159,6 +159,12 @@ def test_cmd_reboot():
     assert d.cmd_reboot() == "reboot"
 
 
+def test_cmd_send_rs232_hex():
+    assert d.cmd_send_rs232_hex("08 22 0B 0B 0E 01 B1") == (
+        'soip2 -f /dev/ttyS0 -b 9600-8n1 -s "08 22 0B 0B 0E 01 B1" -H'
+    )
+
+
 # ---- AVDevice identity ------------------------------------------------------
 
 def test_avdevice_unique_id_prefers_mac():
@@ -243,37 +249,19 @@ async def test_async_configure_power_applies_rs232_settings(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_async_send_samsung_frame_art_mode_restores_power_codes(monkeypatch):
+async def test_async_send_samsung_frame_art_mode_uses_direct_rs232(monkeypatch):
     dev = d.AVDevice(host="192.168.1.5", device_type=TYPE_DECODER)
-    calls = []
+    sent = []
 
-    async def fake_commands(commands):
-        calls.append(commands)
-        if commands == [d.cmd_get_rs232_poweron(), d.cmd_get_rs232_standby()]:
-            return ["08 22 00 00 00 02 D4", "08 22 00 00 00 01 D5"]
-        return []
+    async def fake_command(command):
+        sent.append(command)
 
-    monkeypatch.setattr(dev.client, "commands", fake_commands)
+    monkeypatch.setattr(dev.client, "command", fake_command)
 
     await dev.async_send_samsung_frame_art_mode(True)
+    await dev.async_send_samsung_frame_art_mode(False)
 
-    assert calls[0] == [d.cmd_get_rs232_poweron(), d.cmd_get_rs232_standby()]
-    assert calls[1] == [
-        "gbconfig --sinkpower-mode=rs232",
-        "gbparam s sinkpower_mode rs232",
-        "gbconfig --rs232-enable=y",
-        "gbconfig --rs232-param=9600-8n1",
-        "gbconfig --sinkpower-rs232=y",
-        "gbconfig --rs232-hex-cmd-enable=y",
-        'gbparam s rs232_poweron_cmd "08 22 0B 0B 0E 01 B1"',
-        'gbparam s rs232_standby_cmd "08 22 0B 0B 0E 00 B2"',
-        "sinkpower on",
-    ]
-    assert calls[2] == [
-        "gbconfig --rs232-enable=y",
-        "gbconfig --rs232-param=9600-8n1",
-        "gbconfig --sinkpower-rs232=y",
-        "gbconfig --rs232-hex-cmd-enable=y",
-        'gbparam s rs232_poweron_cmd "08 22 00 00 00 02 D4"',
-        'gbparam s rs232_standby_cmd "08 22 00 00 00 01 D5"',
+    assert sent == [
+        'soip2 -f /dev/ttyS0 -b 9600-8n1 -s "08 22 0B 0B 0E 01 B1" -H',
+        'soip2 -f /dev/ttyS0 -b 9600-8n1 -s "08 22 0B 0B 0E 00 B2" -H',
     ]

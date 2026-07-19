@@ -151,7 +151,13 @@ Art On:    08 22 0B 0B 0E 01 B1
 Art Off:   08 22 0B 0B 0E 00 B2
 ```
 
-The decoder firmware did not expose an obvious raw RS232 send command. The working path is to store the desired RS232 hex command in the decoder's `rs232_poweron_cmd` or `rs232_standby_cmd` slot and trigger it with `sinkpower on` or `sinkpower off`.
+The API guide documents direct RS232 hex transmission through `soip2`. Hardware validation on Kitchen TV confirmed both Samsung Frame Art Mode commands work with:
+
+```text
+soip2 -f /dev/ttyS0 -b 9600-8n1 -s "<hex command>" -H
+```
+
+The integration uses this direct path for Art Mode and does not modify the decoder's configured display power commands.
 
 ## Group Switching Example
 

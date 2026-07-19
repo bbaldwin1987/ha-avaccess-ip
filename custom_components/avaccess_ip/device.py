@@ -161,12 +161,11 @@ def cmd_reboot() -> str:
     return "reboot"
 
 
-def cmd_get_rs232_poweron() -> str:
-    return "gbparam g rs232_poweron_cmd"
-
-
-def cmd_get_rs232_standby() -> str:
-    return "gbparam g rs232_standby_cmd"
+def cmd_send_rs232_hex(
+    hex_string: str, rs232_param: str = DEFAULT_RS232_PARAM
+) -> str:
+    """Send a raw RS232 hex command using AV Access's documented sender."""
+    return f'soip2 -f /dev/ttyS0 -b {rs232_param} -s "{hex_string}" -H'
 
 
 @dataclass
@@ -265,39 +264,11 @@ class AVDevice:
         await self.client.command(cmd_reboot())
 
     async def async_send_samsung_frame_art_mode(self, enabled: bool) -> None:
-        """Send Samsung Frame Art Mode over RS232, restoring power codes after.
-
-        The decoder exposes RS232 transmission through ``sinkpower`` using the
-        stored power-on/standby command slots. For discrete Art Mode control we
-        temporarily load the Art command pair, trigger sinkpower, then restore
-        the previously configured display power commands.
-        """
-        current_on, current_off = await self.client.commands(
-            [cmd_get_rs232_poweron(), cmd_get_rs232_standby()]
+        """Send Samsung Frame Art Mode over RS232 without changing power codes."""
+        command = SAMSUNG_FRAME_ART_ON if enabled else SAMSUNG_FRAME_ART_OFF
+        await self.client.command(
+            cmd_send_rs232_hex(command, DEFAULT_RS232_PARAM)
         )
-        restore_on = clean_alias(current_on) or current_on
-        restore_off = clean_alias(current_off) or current_off
-        try:
-            await self.client.commands(
-                cmd_set_sinkpower_mode("rs232")
-                + cmd_set_rs232_codes(
-                    SAMSUNG_FRAME_ART_ON,
-                    SAMSUNG_FRAME_ART_OFF,
-                    True,
-                    DEFAULT_RS232_PARAM,
-                )
-                + [cmd_sinkpower(enabled)]
-            )
-        finally:
-            if restore_on and restore_off:
-                await self.client.commands(
-                    cmd_set_rs232_codes(
-                        restore_on,
-                        restore_off,
-                        True,
-                        DEFAULT_RS232_PARAM,
-                    )
-                )
 
     async def async_set_display_power(self, on: bool) -> None:
         await self.client.command(cmd_sinkpower(on))
