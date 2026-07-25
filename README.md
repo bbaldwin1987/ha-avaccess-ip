@@ -120,6 +120,8 @@ Use `avaccess_ip.samsung_frame_art_mode` to toggle Art Mode through the Samsung 
 
 When a decoder's display profile is set to **Samsung The Frame over Ex-Link**, Home Assistant also creates a `Samsung Frame Art Mode` switch for that decoder.
 
+It also creates a `Reinitialize RS232` button. Use it if serial controls stop responding; it resets the decoder UART at `9600-8n1` without rebooting the decoder or interrupting video routing.
+
 ```yaml
 action: avaccess_ip.samsung_frame_art_mode
 data:
@@ -128,7 +130,7 @@ data:
   enabled: true
 ```
 
-The service sends the Samsung Art Mode RS232 command directly through the decoder's documented `soip2` serial sender. It does not change the configured display power commands.
+The service sends the Samsung Art Mode RS232 command directly through the decoder's documented `soip2` serial sender. It does not change the configured display power commands. Samsung Frame power and Art Mode controls reinitialize the decoder UART before sending their command to avoid stale serial state.
 
 ### Utility Services
 

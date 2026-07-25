@@ -4,6 +4,7 @@
 
 ### Added
 
+- Samsung Frame `Reinitialize RS232` button to recover a decoder UART without rebooting or interrupting video routing.
 - Samsung Frame Art Mode service over decoder RS232 Ex-Link: `avaccess_ip.samsung_frame_art_mode`.
 - Samsung Frame Art Mode switch for decoders using the Samsung The Frame over Ex-Link display profile.
 - Optional decoder display profile selection, including a Samsung The Frame over Ex-Link preset.
@@ -12,6 +13,7 @@
 ### Fixed
 
 - Samsung Frame Art Mode now uses the documented direct RS232 sender instead of temporarily replacing decoder display-power commands.
+- Samsung Frame power and Art Mode controls now reinitialize the decoder UART before sending a command.
 - Decoder RS232 display-power setup now applies settings to hardware when adding or editing a decoder.
 - RS232 sinkpower mode setup now writes the active `sinkpower_mode` parameter used by tested 4KIP200D firmware.
 

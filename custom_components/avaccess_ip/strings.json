@@ -109,6 +109,11 @@
     }
   },
   "entity": {
+    "button": {
+      "reinitialize_rs232": {
+        "name": "Reinitialize RS232"
+      }
+    },
     "switch": {
       "display_power": {
         "name": "Display power"

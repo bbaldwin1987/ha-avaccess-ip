@@ -21,6 +21,7 @@ from .const import (
     DEFAULT_CEC_STANDBY,
     DEFAULT_DISPLAY_PROFILE,
     DEFAULT_RS232_PARAM,
+    DISPLAY_PROFILE_SAMSUNG_FRAME,
     MANUFACTURER,
     MODEL_MAP,
     SOURCE_NULL,
@@ -168,6 +169,20 @@ def cmd_send_rs232_hex(
     return f'soip2 -f /dev/ttyS0 -b {rs232_param} -s "{hex_string}" -H'
 
 
+def cmd_reinitialize_rs232(
+    rs232_param: str = DEFAULT_RS232_PARAM,
+) -> list[str]:
+    """Reset the decoder UART without rebooting the decoder."""
+    return [
+        "gbconfig --rs232-enable=n",
+        "gbconfig --rs232-enable=y",
+        f"gbconfig --rs232-param={rs232_param}",
+        "gbconfig --sinkpower-rs232=y",
+        "gbparam s sinkpower_mode rs232",
+        f"soip2 -S -b {rs232_param}",
+    ]
+
+
 @dataclass
 class AVDevice:
     """A single AV Access device reachable at ``host``."""
@@ -266,11 +281,19 @@ class AVDevice:
     async def async_send_samsung_frame_art_mode(self, enabled: bool) -> None:
         """Send Samsung Frame Art Mode over RS232 without changing power codes."""
         command = SAMSUNG_FRAME_ART_ON if enabled else SAMSUNG_FRAME_ART_OFF
-        await self.client.command(
-            cmd_send_rs232_hex(command, DEFAULT_RS232_PARAM)
+        await self.client.commands(
+            cmd_reinitialize_rs232()
+            + [cmd_send_rs232_hex(command, DEFAULT_RS232_PARAM)]
         )
 
+    async def async_reinitialize_rs232(self) -> None:
+        """Reinitialize the decoder UART without interrupting video routing."""
+        await self.client.commands(cmd_reinitialize_rs232())
+
     async def async_set_display_power(self, on: bool) -> None:
+        if self.display_profile == DISPLAY_PROFILE_SAMSUNG_FRAME:
+            await self.client.commands(cmd_reinitialize_rs232() + [cmd_sinkpower(on)])
+            return
         await self.client.command(cmd_sinkpower(on))
 
     async def async_configure_power(

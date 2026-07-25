@@ -165,6 +165,17 @@ def test_cmd_send_rs232_hex():
     )
 
 
+def test_cmd_reinitialize_rs232():
+    assert d.cmd_reinitialize_rs232() == [
+        "gbconfig --rs232-enable=n",
+        "gbconfig --rs232-enable=y",
+        "gbconfig --rs232-param=9600-8n1",
+        "gbconfig --sinkpower-rs232=y",
+        "gbparam s sinkpower_mode rs232",
+        "soip2 -S -b 9600-8n1",
+    ]
+
+
 # ---- AVDevice identity ------------------------------------------------------
 
 def test_avdevice_unique_id_prefers_mac():
@@ -253,15 +264,48 @@ async def test_async_send_samsung_frame_art_mode_uses_direct_rs232(monkeypatch):
     dev = d.AVDevice(host="192.168.1.5", device_type=TYPE_DECODER)
     sent = []
 
-    async def fake_command(command):
-        sent.append(command)
+    async def fake_commands(commands):
+        sent.append(commands)
 
-    monkeypatch.setattr(dev.client, "command", fake_command)
+    monkeypatch.setattr(dev.client, "commands", fake_commands)
 
     await dev.async_send_samsung_frame_art_mode(True)
     await dev.async_send_samsung_frame_art_mode(False)
 
     assert sent == [
-        'soip2 -f /dev/ttyS0 -b 9600-8n1 -s "08 22 0B 0B 0E 01 B1" -H',
-        'soip2 -f /dev/ttyS0 -b 9600-8n1 -s "08 22 0B 0B 0E 00 B2" -H',
+        d.cmd_reinitialize_rs232()
+        + ['soip2 -f /dev/ttyS0 -b 9600-8n1 -s "08 22 0B 0B 0E 01 B1" -H'],
+        d.cmd_reinitialize_rs232()
+        + ['soip2 -f /dev/ttyS0 -b 9600-8n1 -s "08 22 0B 0B 0E 00 B2" -H'],
     ]
+
+
+@pytest.mark.asyncio
+async def test_async_reinitialize_rs232(monkeypatch):
+    dev = d.AVDevice(host="192.168.1.5", device_type=TYPE_DECODER)
+    sent = []
+
+    async def fake_commands(commands):
+        sent.extend(commands)
+
+    monkeypatch.setattr(dev.client, "commands", fake_commands)
+
+    await dev.async_reinitialize_rs232()
+
+    assert sent == d.cmd_reinitialize_rs232()
+
+
+@pytest.mark.asyncio
+async def test_async_set_display_power_reinitializes_samsung_frame(monkeypatch):
+    dev = d.AVDevice(host="192.168.1.5", device_type=TYPE_DECODER)
+    dev.display_profile = DISPLAY_PROFILE_SAMSUNG_FRAME
+    sent = []
+
+    async def fake_commands(commands):
+        sent.append(commands)
+
+    monkeypatch.setattr(dev.client, "commands", fake_commands)
+
+    await dev.async_set_display_power(True)
+
+    assert sent == [d.cmd_reinitialize_rs232() + ["sinkpower on"]]

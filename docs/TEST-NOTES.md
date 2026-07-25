@@ -159,6 +159,8 @@ soip2 -f /dev/ttyS0 -b 9600-8n1 -s "<hex command>" -H
 
 The integration uses this direct path for Art Mode and does not modify the decoder's configured display power commands.
 
+If the decoder UART stops forwarding serial commands, it can be recovered without rebooting the decoder by disabling/re-enabling RS232, restoring `9600-8n1`, and running `soip2 -S -b 9600-8n1`. Samsung Frame power and Art Mode controls perform this reinitialization before their command, and the display profile also exposes it as a Home Assistant `Reinitialize RS232` button.
+
 ## Group Switching Example
 
 Home Assistant action data:
