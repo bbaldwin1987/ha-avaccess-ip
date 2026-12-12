@@ -115,14 +115,14 @@ class TelnetClient:
         while True:
             remaining = deadline - loop.time()
             if remaining <= 0:
-                raise asyncio.TimeoutError(
+                raise TimeoutError(
                     f"timeout waiting for {token!r}; got "
                     f"{strip_telnet_negotiation(bytes(buf))!r}"
                 )
             try:
                 chunk = await asyncio.wait_for(reader.read(256), remaining)
-            except asyncio.TimeoutError as err:
-                raise asyncio.TimeoutError(
+            except TimeoutError as err:
+                raise TimeoutError(
                     f"timeout waiting for {token!r}; got "
                     f"{strip_telnet_negotiation(bytes(buf))!r}"
                 ) from err
@@ -143,14 +143,14 @@ class TelnetClient:
         while True:
             remaining = deadline - loop.time()
             if remaining <= 0:
-                raise asyncio.TimeoutError(
+                raise TimeoutError(
                     f"timeout waiting for prompt; got "
                     f"{strip_telnet_negotiation(bytes(buf))!r}"
                 )
             try:
                 chunk = await asyncio.wait_for(reader.read(256), remaining)
-            except asyncio.TimeoutError as err:
-                raise asyncio.TimeoutError(
+            except TimeoutError as err:
+                raise TimeoutError(
                     f"timeout waiting for prompt; got "
                     f"{strip_telnet_negotiation(bytes(buf))!r}"
                 ) from err
@@ -171,16 +171,16 @@ class TelnetClient:
             await self._read_until(reader, b"login:", timeout=4.0)
             writer.write((LOGIN_USER + "\n").encode())
             await writer.drain()
-        except (asyncio.TimeoutError, ConnectionError):
+        except (TimeoutError, ConnectionError):
             pass
         try:
             await self._read_until_prompt(reader, timeout=COMMAND_TIMEOUT)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             writer.write(b"\n")
             await writer.drain()
             try:
                 await self._read_until_prompt(reader, timeout=COMMAND_TIMEOUT)
-            except (asyncio.TimeoutError, ConnectionError) as err:
+            except (TimeoutError, ConnectionError) as err:
                 raise AuthError(
                     f"did not reach shell prompt on {self._host}"
                 ) from err
@@ -197,7 +197,7 @@ class TelnetClient:
                     asyncio.open_connection(self._host, TELNET_PORT),
                     timeout=CONNECT_TIMEOUT,
                 )
-            except (OSError, asyncio.TimeoutError) as err:
+            except (TimeoutError, OSError) as err:
                 raise TransportError(
                     f"cannot connect to {self._host}:{TELNET_PORT}: {err}"
                 ) from err
@@ -212,7 +212,7 @@ class TelnetClient:
                     )
                     results.append(clean_response(raw, cmd))
                 return results
-            except (asyncio.TimeoutError, ConnectionError) as err:
+            except (TimeoutError, ConnectionError) as err:
                 raise TransportError(
                     f"command failed on {self._host}: {err}"
                 ) from err
@@ -220,8 +220,8 @@ class TelnetClient:
                 writer.close()
                 try:
                     await writer.wait_closed()
-                except Exception:
-                    pass
+                except OSError:
+                    _LOGGER.debug("Socket error during close", exc_info=True)
 
     async def async_test_connection(self):
         """Return True if we can log in and read the prompt."""

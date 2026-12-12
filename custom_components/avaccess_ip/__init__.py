@@ -9,6 +9,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    CONF_ART_FEEDBACK_ENTITY,
     CONF_DEVICE_TYPE,
     CONF_DEVICES,
     CONF_DISPLAY_PROFILE,
@@ -19,6 +20,7 @@ from .const import (
     CONF_MODEL,
     CONF_NAME,
     CONF_POLL_INTERVAL,
+    CONF_POWER_FEEDBACK_ENTITY,
     DEFAULT_DISPLAY_PROFILE,
     DEFAULT_POLL_INTERVAL,
     DOMAIN,
@@ -33,6 +35,7 @@ PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.MEDIA_PLAYER,
+    Platform.SENSOR,
     Platform.SWITCH,
 ]
 
@@ -52,6 +55,8 @@ def _build_devices(entry: ConfigEntry) -> dict[str, AVDevice]:
         device.model = item.get(CONF_MODEL)
         device.firmware = item.get(CONF_FIRMWARE)
         device.display_profile = item.get(CONF_DISPLAY_PROFILE, DEFAULT_DISPLAY_PROFILE)
+        device.power_feedback_entity = item.get(CONF_POWER_FEEDBACK_ENTITY)
+        device.art_feedback_entity = item.get(CONF_ART_FEEDBACK_ENTITY)
         devices[host] = device
     return devices
 
@@ -70,6 +75,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
 
     hass.data[DOMAIN][entry.entry_id] = coordinator
+    coordinator.async_setup_feedback()
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_setup_services(hass)

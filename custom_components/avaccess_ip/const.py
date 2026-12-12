@@ -40,6 +40,10 @@ CONF_RS232_HEX: Final = "rs232_hex_enable"
 CONF_RS232_PARAM: Final = "rs232_param"
 CONF_RS232_POWERON: Final = "rs232_poweron_cmd"
 CONF_RS232_STANDBY: Final = "rs232_standby_cmd"
+CONF_POWER_FEEDBACK_ENTITY: Final = "power_feedback_entity"
+CONF_ART_FEEDBACK_ENTITY: Final = "art_feedback_entity"
+
+FEEDBACK_RECONCILE_DELAY: Final = 2
 
 # --- Device types -------------------------------------------------------------
 TYPE_ENCODER: Final = "encoder"   # TX

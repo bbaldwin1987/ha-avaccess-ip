@@ -6,6 +6,9 @@ import sys
 
 import pytest
 
+# The fake Telnet server runs on loopback; HA blocks sockets by default.
+pytestmark = pytest.mark.usefixtures("socket_enabled")
+
 sys.path.insert(
     0,
     os.path.join(
@@ -13,8 +16,7 @@ sys.path.insert(
     ),
 )
 
-from avaccess_ip import transport as t  # noqa: E402
-
+from avaccess_ip import transport as t
 
 # ---- pure helpers -----------------------------------------------------------
 
@@ -61,6 +63,13 @@ class MockDevice:
         await self.server.wait_closed()
 
     async def _handle(self, reader, writer):
+        try:
+            await self._serve(reader, writer)
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
+    async def _serve(self, reader, writer):
         if self.send_iac:
             writer.write(bytes([0xFF, 0xFD, 0x01]))  # IAC DO ECHO
         if self.send_login:

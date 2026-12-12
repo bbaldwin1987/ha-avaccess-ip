@@ -4,6 +4,9 @@
 
 ### Added
 
+- Optional per-decoder display power and Art Mode feedback mappings, observed-state switches, and a derived display-state sensor.
+- State-change listeners plus 30-second Home Assistant state reconciliation, with unload cleanup and delayed post-command sampling.
+
 - Samsung Frame `Reinitialize RS232` button to recover a decoder UART without rebooting or interrupting video routing.
 - Samsung Frame Art Mode service over decoder RS232 Ex-Link: `avaccess_ip.samsung_frame_art_mode`.
 - Samsung Frame Art Mode switch for decoders using the Samsung The Frame over Ex-Link display profile.

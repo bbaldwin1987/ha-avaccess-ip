@@ -197,6 +197,8 @@ class AVDevice:
     firmware: str | None = None
     alias: str | None = None
     display_profile: str = DEFAULT_DISPLAY_PROFILE
+    power_feedback_entity: str | None = None
+    art_feedback_entity: str | None = None
     available: bool = False
     current_source_mac: str | None = None   # for RX: bonded source MAC
     client: TelnetClient = field(init=False)

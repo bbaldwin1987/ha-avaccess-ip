@@ -13,15 +13,14 @@ sys.path.insert(
     ),
 )
 
-from avaccess_ip import device as d  # noqa: E402
-from avaccess_ip.const import (  # noqa: E402
+from avaccess_ip import device as d
+from avaccess_ip.const import (
     DEFAULT_DISPLAY_PROFILE,
     DISPLAY_PROFILE_SAMSUNG_FRAME,
     TYPE_DECODER,
     TYPE_ENCODER,
     TYPE_MRX,
 )
-
 
 # ---- parse_hostname / classify ----------------------------------------------
 
@@ -52,7 +51,7 @@ def test_classify_known():
 
 
 def test_classify_unknown_defaults_to_decoder():
-    dtype, model, is4k = d.classify("WHATISTHIS")
+    dtype, model, _is4k = d.classify("WHATISTHIS")
     assert dtype == TYPE_DECODER
     assert model == "WHATISTHIS"
 

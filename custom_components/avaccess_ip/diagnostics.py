@@ -20,7 +20,7 @@ async def async_get_config_entry_diagnostics(
     coordinator: AVAccessCoordinator = hass.data[DOMAIN][entry.entry_id]
 
     def _device_dump(dev) -> dict[str, Any]:
-        return {
+        data = {
             "device_type": dev.device_type,
             "model": dev.model,
             "model_prefix": dev.model_prefix,
@@ -30,6 +30,18 @@ async def async_get_config_entry_diagnostics(
             "available": dev.available,
             "current_source_mac": dev.current_source_mac,
         }
+        if dev.is_decoder:
+            snapshot = coordinator.feedback_snapshot(dev)
+            data.update(
+                {
+                    "power_feedback_entity": dev.power_feedback_entity,
+                    "art_feedback_entity": dev.art_feedback_entity,
+                    "observed_power": snapshot.power,
+                    "observed_art_mode": snapshot.art,
+                    "display_state": snapshot.display_state.value,
+                }
+            )
+        return data
 
     return {
         "options": dict(entry.options),

@@ -104,6 +104,12 @@ source: Shield
 
 Each decoder also exposes a display power switch. The switch calls `sinkpower on` and `sinkpower off` on the decoder. Configure the decoder's CEC/RS232 behavior when adding the decoder.
 
+Optionally select a separate Home Assistant entity as the decoder's **display power feedback** source, and (for Frame setups) a binary entity as its **Art Mode feedback** source. Mappings are stored with the decoder's stable MAC identity, not its IP address. With feedback configured, the power and Art Mode switches report observed state rather than optimistic command state, and a `Display state` sensor reports `off`, `on`, `art`, `watching`, or `unknown`.
+
+Feedback is deliberately observation-only: AV Access routing `media_player` and `switch` entities cannot be selected because routing state does not establish whether a physical display is on. Sources marked `assumed_state`, unavailable sources, and unknown states remain `unknown`. Without an Art Mode source, power-on reports `on` rather than claiming Art Mode or watching; an explicit power-off observation can still establish `off`.
+
+Source integrations remain responsible for hardware notifications or polling. For example, Home Assistant's [Samsung TV data updates](https://www.home-assistant.io/integrations/samsungtv/#data-updates) use local REST and WebSocket notifications on modern TVs, while only the legacy `SamsungTvBridge` path polls every 10 seconds. AV Access reacts to Home Assistant state-change events and performs fallback reconciliation every 30 seconds by sampling the current Home Assistant states. Reconciliation does not query display hardware, send commands, wake a TV, or power-cycle it. After a display command, one delayed reconciliation samples state again without repeating the command.
+
 For Samsung Frame TVs using Ex-Link through an AV Access decoder, choose the **Samsung The Frame over Ex-Link** display profile during decoder setup/editing. It pre-fills RS232 mode with hex commands enabled:
 
 ```text
@@ -168,14 +174,14 @@ data:
 - Source state is polled. After a change made outside Home Assistant, the media player source may take up to one poll interval to update.
 - Stable IPs are strongly recommended. If an IP changes, use **Configure → Edit a device** to update the stored address.
 - Integration tile logos use Home Assistant's brand image system. This repository includes local `brand/icon.png` and `brand/logo.png` assets for Home Assistant versions that support local custom integration brands.
-- The current display power switch is assumed state because the device API does not provide display power readback.
+- Display power remains assumed state when no feedback source is configured; optional mapped feedback provides observed state and an explicit display-state sensor.
 - Samsung Frame Art Mode requires a working RS232 Ex-Link connection and validated Samsung command codes for the target TV model.
 - Video wall, MRX multiview, preview streams, overlays, and firmware upload are intentionally out of scope for this revision.
 
 ## Development
 
 ```bash
-# run the unit tests (no hardware required)
+# Use a fresh Python 3.12 virtual environment (no hardware required).
 pip install -r requirements_test.txt
 pytest
 

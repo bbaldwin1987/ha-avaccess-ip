@@ -12,7 +12,6 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -20,8 +19,11 @@ from homeassistant.config_entries import (
     OptionsFlow,
 )
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.selector import EntitySelector, EntitySelectorConfig
 
 from .const import (
+    CONF_ART_FEEDBACK_ENTITY,
     CONF_CEC_POWERON,
     CONF_CEC_STANDBY,
     CONF_DEVICE_TYPE,
@@ -35,6 +37,7 @@ from .const import (
     CONF_MODEL,
     CONF_NAME,
     CONF_POLL_INTERVAL,
+    CONF_POWER_FEEDBACK_ENTITY,
     CONF_RS232_HEX,
     CONF_RS232_PARAM,
     CONF_RS232_POWERON,
@@ -57,6 +60,7 @@ from .const import (
     TYPE_ENCODER,
 )
 from .device import AVDevice, clean_alias
+from .feedback import validate_feedback_mapping
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -73,6 +77,47 @@ ACTION_CHOICES = {
     ACTION_REMOVE_DEVICE: "Remove a device",
     ACTION_SETTINGS: "Settings",
 }
+
+
+def _optional_entity_field(key: str, current: str | None):
+    """Build an optional selector field without an invalid empty default."""
+    # Defaults would silently restore a mapping the user just cleared.
+    description = {"suggested_value": current} if current else {}
+    return vol.Optional(key, description=description)
+
+
+def _feedback_selector_fields(values):
+    """Use the same mappings for new and existing decoders."""
+    return {
+        _optional_entity_field(key, values.get(key)): EntitySelector(
+            EntitySelectorConfig(domain=domains)
+        )
+        for key, domains in (
+            (CONF_POWER_FEEDBACK_ENTITY, ["media_player", "binary_sensor", "switch"]),
+            (CONF_ART_FEEDBACK_ENTITY, ["binary_sensor", "switch"]),
+        )
+    }
+
+
+def _feedback_errors(
+    hass, power_entity: str | None, art_entity: str | None
+) -> dict[str, str]:
+    """Reject invalid domains, duplicate sources, and AV Access entities."""
+    registry = er.async_get(hass)
+    integration_entities = {
+        entity_id
+        for entity_id in (power_entity, art_entity)
+        if entity_id
+        and (entry := registry.async_get(entity_id))
+        and entry.platform == DOMAIN
+        and entity_id.partition(".")[0] in {"media_player", "switch"}
+    }
+    return validate_feedback_mapping(
+        power_entity,
+        art_entity,
+        own_entity_ids=set(),
+        integration_entities=integration_entities,
+    )
 
 
 async def _verify_device(host: str, expected_type: str) -> tuple[AVDevice | None, str | None]:
@@ -261,11 +306,27 @@ class AVAccessOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
+            feedback_errors = _feedback_errors(
+                self.hass,
+                user_input.get(CONF_POWER_FEEDBACK_ENTITY) or None,
+                user_input.get(CONF_ART_FEEDBACK_ENTITY) or None,
+            )
+            if feedback_errors:
+                return self.async_show_form(
+                    step_id="power_config",
+                    data_schema=self._power_config_schema(),
+                    errors=feedback_errors,
+                )
             self._pending.update(user_input)
             await self._async_apply_power_config(self._pending)
             return self._save_pending()
 
-        schema = vol.Schema(
+        return self.async_show_form(
+            step_id="power_config", data_schema=self._power_config_schema()
+        )
+
+    def _power_config_schema(self) -> vol.Schema:
+        return vol.Schema(
             {
                 vol.Required(
                     CONF_SINKPOWER_MODE,
@@ -288,9 +349,9 @@ class AVAccessOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_RS232_STANDBY, default=self._pending.get(CONF_RS232_STANDBY, "")
                 ): str,
+                **_feedback_selector_fields(self._pending),
             }
         )
-        return self.async_show_form(step_id="power_config", data_schema=schema)
 
     # -- edit/rename/remove device ------------------------------------------
     async def async_step_edit_device(
@@ -306,9 +367,23 @@ class AVAccessOptionsFlow(OptionsFlow):
             return await self.async_step_edit_device()
 
         if user_input is not None and CONF_NAME in user_input:
+            selected = next(
+                d for d in devices if d[CONF_HOST] == self._pending[CONF_HOST]
+            )
+            if selected.get(CONF_DEVICE_TYPE) == TYPE_DECODER:
+                feedback_errors = _feedback_errors(
+                    self.hass,
+                    user_input.get(CONF_POWER_FEEDBACK_ENTITY) or None,
+                    user_input.get(CONF_ART_FEEDBACK_ENTITY) or None,
+                )
+                if feedback_errors:
+                    return self.async_show_form(
+                        step_id="edit_device",
+                        data_schema=self._edit_device_schema(selected),
+                        errors=feedback_errors,
+                    )
             original_host = self._pending.pop(CONF_HOST)
             host = user_input[CONF_HOST].strip()
-            selected = next(d for d in devices if d[CONF_HOST] == original_host)
 
             if host != original_host and any(
                 d[CONF_HOST] == host for d in devices if d[CONF_HOST] != original_host
@@ -359,6 +434,12 @@ class AVAccessOptionsFlow(OptionsFlow):
                         ),
                         CONF_RS232_POWERON: user_input.get(CONF_RS232_POWERON, ""),
                         CONF_RS232_STANDBY: user_input.get(CONF_RS232_STANDBY, ""),
+                        CONF_POWER_FEEDBACK_ENTITY: user_input.get(
+                            CONF_POWER_FEEDBACK_ENTITY, ""
+                        ),
+                        CONF_ART_FEEDBACK_ENTITY: user_input.get(
+                            CONF_ART_FEEDBACK_ENTITY, ""
+                        ),
                     }
                 )
                 self._apply_display_profile_defaults(
@@ -540,6 +621,7 @@ class AVAccessOptionsFlow(OptionsFlow):
                         CONF_RS232_STANDBY,
                         default=device.get(CONF_RS232_STANDBY, ""),
                     ): str,
+                    **_feedback_selector_fields(device),
                 }
             )
         return vol.Schema(schema)

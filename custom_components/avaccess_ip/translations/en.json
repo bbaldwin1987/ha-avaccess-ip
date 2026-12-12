@@ -40,7 +40,9 @@
           "rs232_hex_enable": "RS232 codes are hex",
           "rs232_param": "RS232 serial parameter",
           "rs232_poweron_cmd": "RS232 power-on code",
-          "rs232_standby_cmd": "RS232 standby code"
+          "rs232_standby_cmd": "RS232 standby code",
+          "power_feedback_entity": "Display power feedback entity",
+          "art_feedback_entity": "Art Mode feedback entity"
         }
       },
       "confirm_device": {
@@ -74,7 +76,9 @@
           "rs232_hex_enable": "RS232 codes are hex",
           "rs232_param": "RS232 serial parameter",
           "rs232_poweron_cmd": "RS232 power-on code",
-          "rs232_standby_cmd": "RS232 standby code"
+          "rs232_standby_cmd": "RS232 standby code",
+          "power_feedback_entity": "Display power feedback entity",
+          "art_feedback_entity": "Art Mode feedback entity"
         }
       },
       "remove_device": {
@@ -102,7 +106,10 @@
     },
     "error": {
       "cannot_connect": "Could not connect to the device. Check the IP address and that the device is powered on and reachable.",
-      "already_configured": "A device with that IP is already added."
+      "already_configured": "A device with that IP is already added.",
+      "own_integration_entity": "AV Access media players and switches cannot be feedback sources.",
+      "same_feedback_source": "Power and Art Mode feedback must use different entities.",
+      "invalid_feedback_domain": "Choose a supported feedback entity type."
     },
     "abort": {
       "no_devices": "There are no devices to remove."
@@ -112,6 +119,11 @@
     "button": {
       "reinitialize_rs232": {
         "name": "Reinitialize RS232"
+      }
+    },
+    "sensor": {
+      "display_state": {
+        "name": "Display state"
       }
     },
     "switch": {

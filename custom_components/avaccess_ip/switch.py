@@ -34,8 +34,9 @@ async def async_setup_entry(
 class AVAccessDisplayPower(AVAccessEntity, SwitchEntity):
     """Turns the display attached to a decoder on/off via sinkpower.
 
-    The device has no readback for the display's actual power state, so this is
-    an optimistic, assumed-state switch (the last commanded state).
+    Feedback-backed decoders expose observed state from the configured Home
+    Assistant entity. Decoders without feedback retain the legacy optimistic,
+    assumed-state behavior.
     """
 
     _attr_translation_key = "display_power"
@@ -49,21 +50,25 @@ class AVAccessDisplayPower(AVAccessEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool | None:
+        if self._device.power_feedback_entity:
+            return self.coordinator.feedback_snapshot(self._device).power
         return self._is_on
 
     @property
     def assumed_state(self) -> bool:
-        return True  # no power-state readback from the device
+        return not bool(self._device.power_feedback_entity)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._device.async_set_display_power(True)
         self._is_on = True
         self.async_write_ha_state()
+        self.coordinator.async_schedule_feedback_reconciliation(self._device)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._device.async_set_display_power(False)
         self._is_on = False
         self.async_write_ha_state()
+        self.coordinator.async_schedule_feedback_reconciliation(self._device)
 
 
 class AVAccessSamsungFrameArtMode(AVAccessEntity, SwitchEntity):
@@ -80,18 +85,22 @@ class AVAccessSamsungFrameArtMode(AVAccessEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool | None:
+        if self._device.art_feedback_entity:
+            return self.coordinator.feedback_snapshot(self._device).art
         return self._is_on
 
     @property
     def assumed_state(self) -> bool:
-        return True  # Samsung Ex-Link Art Mode state is command-only here.
+        return not bool(self._device.art_feedback_entity)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._device.async_send_samsung_frame_art_mode(True)
         self._is_on = True
         self.async_write_ha_state()
+        self.coordinator.async_schedule_feedback_reconciliation(self._device)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._device.async_send_samsung_frame_art_mode(False)
         self._is_on = False
         self.async_write_ha_state()
+        self.coordinator.async_schedule_feedback_reconciliation(self._device)
